@@ -31,5 +31,12 @@ h1, h2, p { margin-top: 0; } h1 { letter-spacing: -1.7px; line-height: 1.06; } h
 .empty-state > span { color: #2c705a; font-size: 18px; }
 .empty-state strong { color: #31453b; font-size: 13px; }
 .empty-state p { margin: 0; font-size: 11px; }
+.failure-summary { display: flex; align-items: flex-start; gap: 12px; margin-top: 24px; padding: 15px; border: 1px solid #f1d8ca; border-radius: 9px; background: #fff8f4; color: #5d3f30; }
+.failure-icon { width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; background: #bd633e; color: white; font: 800 12px Inter, sans-serif; }
+.failure-summary strong { display: block; color: #753d29; font-size: 12px; }
+.failure-summary p { margin: 5px 0 8px; color: #806453; font-size: 10px; }
+.failure-summary code { font: 10px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+.failure-summary ul { margin: 0; padding-left: 16px; display: grid; gap: 3px; color: #7c4b37; }
+.failure-summary li { padding-left: 1px; }
 .finding-empty { justify-items: center; text-align: center; }
 @media (max-width: 700px) { .header-actions, .finding-filters { align-items: stretch; flex-direction: column; width: 100%; }.repo-filter select { width: 100%; }.run-sync-control { justify-items: stretch; }.run-sync-control small { max-width: none; text-align: left; } }

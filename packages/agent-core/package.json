@@ -1,0 +1,1 @@
+{ "name": "@rebound/agent-core", "private": true, "version": "0.1.0", "type": "module", "scripts": { "typecheck": "tsc -p tsconfig.json" }, "dependencies": { "@rebound/shared": "workspace:*" } }

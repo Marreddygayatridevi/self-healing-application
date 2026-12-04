@@ -1,22 +1,19 @@
 {
-  "name": "self-healing-application",
+  "name": "agentic-workflow",
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "packageManager": "pnpm@10.20.0",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "dev": "pnpm --filter @rebound/frontend dev",
+    "dev:backend": "pnpm --filter @rebound/backend dev",
+    "dev:frontend": "pnpm --filter @rebound/frontend dev",
+    "dev:worker": "pnpm --filter @rebound/worker dev",
+    "build": "pnpm --filter @rebound/frontend build",
+    "typecheck": "pnpm -r typecheck"
   },
-  "dependencies": {
-    "@vitejs/plugin-react": "latest",
-    "vite": "latest",
-    "typescript": "latest",
-    "react": "latest",
-    "react-dom": "latest"
-  },
+  "dependencies": {},
   "devDependencies": {
-    "@types/react": "latest",
-    "@types/react-dom": "latest"
+    "typescript": "7.0.2"
   }
 }

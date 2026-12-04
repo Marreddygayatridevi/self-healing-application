@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum InstallationStatus {
+  CONNECTED
+  DISCONNECTED
+  SUSPENDED
+}
+
+enum MonitoringStatus {
+  ACTIVE
+  PAUSED
+}
+
+enum AnalysisRunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum FindingSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum FindingStatus {
+  OPEN
+  APPROVED
+  DISMISSED
+  RESOLVED
+}
+
+enum ProposedFixStatus {
+  DRAFT
+  READY_FOR_REVIEW
+  APPROVED
+  DISMISSED
+  STALE
+}
+
+enum ApprovalDecisionType {
+  APPROVED
+  DISMISSED
+}
+
+model User {
+  id                String               @id @default(cuid())
+  email             String               @unique
+  displayName       String?
+  googleSubject     String?              @unique
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  githubInstallations GitHubInstallation[]
+  githubInstallationStates GitHubInstallationState[]
+  sessions          Session[]
+  approvalDecisions ApprovalDecision[]
+  auditEvents       AuditEvent[]         @relation("AuditActor")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId, expiresAt])
+}
+
+model GitHubInstallationState {
+  id        String   @id @default(cuid())
+  state     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model GitHubInstallation {
+  id               String             @id @default(cuid())
+  installationId   BigInt             @unique
+  accountId        BigInt
+  accountLogin     String
+  accountType      String
+  repositoryAccess String
+  status           InstallationStatus @default(CONNECTED)
+  installedAt      DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  userId           String
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositories     Repository[]
+  webhookDeliveries WebhookDelivery[]
+
+  @@index([userId])
+  @@index([accountId])
+}
+
+model Repository {
+  id             String                    @id @default(cuid())
+  githubRepoId   BigInt                    @unique
+  owner          String
+  name           String
+  fullName       String                    @unique
+  defaultBranch  String
+  private        Boolean
+  archived       Boolean                   @default(false)
+  description    String?
+  language       String?
+  installationId String
+  installation   GitHubInstallation        @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  monitoring     RepositoryMonitoringConfig?
+  webhookDeliveries WebhookDelivery[]
+  analysisRuns   AnalysisRun[]
+  auditEvents    AuditEvent[]
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  @@index([installationId])
+}
+
+model RepositoryMonitoringConfig {
+  id               String           @id @default(cuid())
+  repositoryId     String           @unique
+  repository       Repository       @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  status           MonitoringStatus @default(ACTIVE)
+  monitorPushes    Boolean          @default(true)
+  monitorPullRequests Boolean       @default(true)
+  monitorFailedChecks Boolean       @default(true)
+  backupIntervalMinutes Int?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model WebhookDelivery {
+  id             String             @id @default(cuid())
+  deliveryId     String             @unique
+  eventName      String
+  action         String?
+  payload        Json
+  receivedAt     DateTime           @default(now())
+  processedAt    DateTime?
+  processingError String?
+  installationId String
+  repositoryId   String?
+  installation   GitHubInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  repository     Repository?        @relation(fields: [repositoryId], references: [id], onDelete: SetNull)
+
+  @@index([installationId, receivedAt])
+  @@index([repositoryId, receivedAt])
+}
+
+model AnalysisRun {
+  id               String            @id @default(cuid())
+  trigger           String
+  status            AnalysisRunStatus @default(QUEUED)
+  commitSha         String
+  branch            String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  failureReason     String?
+  repositoryId      String
+  repository        Repository        @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  findings          Finding[]
+  executions        AnalysisExecution[]
+  auditEvents       AuditEvent[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([repositoryId, createdAt])
+  @@index([status, createdAt])
+}
+
+model AnalysisExecution {
+  id            String      @id @default(cuid())
+  command       String
+  exitCode      Int?
+  stdout        String      @db.Text
+  stderr        String      @db.Text
+  durationMs    Int
+  analysisRunId String
+  analysisRun   AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@index([analysisRunId, createdAt])
+}
+
+model Finding {
+  id               String          @id @default(cuid())
+  title            String
+  explanation      String
+  severity         FindingSeverity
+  status           FindingStatus   @default(OPEN)
+  affectedFiles    Json
+  evidence         Json?
+  analysisRunId    String
+  analysisRun      AnalysisRun     @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  proposedFix      ProposedFix?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([analysisRunId])
+  @@index([status, severity])
+}
+
+model ProposedFix {
+  id               String            @id @default(cuid())
+  summary          String
+  patch            String
+  baseCommitSha    String
+  patchHash        String
+  testResults      Json?
+  status           ProposedFixStatus @default(DRAFT)
+  findingId        String            @unique
+  finding          Finding           @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  approvalDecisions ApprovalDecision[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model ApprovalDecision {
+  id             String               @id @default(cuid())
+  decision       ApprovalDecisionType
+  comment        String?
+  proposedFixId  String
+  userId         String
+  proposedFix    ProposedFix          @relation(fields: [proposedFixId], references: [id], onDelete: Cascade)
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime             @default(now())
+
+  @@index([proposedFixId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model AuditEvent {
+  id             String       @id @default(cuid())
+  type           String
+  message        String
+  metadata       Json?
+  actorUserId    String?
+  repositoryId   String?
+  analysisRunId  String?
+  actor          User?        @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  repository     Repository?  @relation(fields: [repositoryId], references: [id], onDelete: SetNull)
+  analysisRun    AnalysisRun? @relation(fields: [analysisRunId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+
+  @@index([repositoryId, createdAt])
+  @@index([analysisRunId, createdAt])
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@rebound/worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx --env-file=../backend/.env src/index.ts",
+    "start": "tsx --env-file=../backend/.env src/index.ts",
+    "test": "tsx --test src/project-detection.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@rebound/agent-core": "workspace:*",
+    "@rebound/database": "workspace:*",
+    "@rebound/github": "workspace:*",
+    "@rebound/shared": "workspace:*",
+    "dotenv": "^17.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.0.0"
+  }
+}
